@@ -21,9 +21,9 @@ enum class CricketVariant(val label: String) {
 }
 
 enum class InputMode(val label: String) {
-    KEYPAD("Keypad"),
-    DARTBOARD("Board"),
-    NUMPAD("Numpad")
+    NUMPAD("Numpad"),
+    KEYPAD("Per dart"),
+    DARTBOARD("Board")
 }
 
 enum class Multiplier(val factor: Int, val prefix: String) {

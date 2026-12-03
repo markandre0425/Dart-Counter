@@ -34,11 +34,13 @@ import java.util.Locale
 @Composable
 fun X01ScoreboardSection(
     matchState: MatchState,
+    showTurnTray: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val players = matchState.x01Players
     val doubleOut = matchState.config.checkoutRule == CheckoutRule.DOUBLE_OUT
     val showSets = matchState.config.setsToWinMatch > 1
+    val showLegScore = matchState.config.legsToWinSet > 1 || showSets
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -61,6 +63,7 @@ fun X01ScoreboardSection(
                         player = player,
                         isActive = isActive,
                         showSets = showSets,
+                        showLegScore = showLegScore,
                         checkoutSuggestion = checkout,
                         compact = false,
                         modifier = Modifier.weight(1f)
@@ -87,6 +90,7 @@ fun X01ScoreboardSection(
                             player = player,
                             isActive = isActive,
                             showSets = showSets,
+                            showLegScore = showLegScore,
                             checkoutSuggestion = checkout,
                             compact = true,
                             modifier = Modifier.weight(1f)
@@ -96,11 +100,13 @@ fun X01ScoreboardSection(
             }
         }
 
-        // Current turn 3-dart tray
-        CurrentTurnTray(
-            activePlayerName = matchState.activePlayerName,
-            darts = matchState.currentTurnDarts
-        )
+        if (showTurnTray) {
+            // Current turn 3-dart tray
+            CurrentTurnTray(
+                activePlayerName = matchState.activePlayerName,
+                darts = matchState.currentTurnDarts
+            )
+        }
     }
 }
 
@@ -109,6 +115,7 @@ private fun PlayerScoreTile(
     player: X01PlayerState,
     isActive: Boolean,
     showSets: Boolean,
+    showLegScore: Boolean,
     checkoutSuggestion: List<String>?,
     compact: Boolean,
     modifier: Modifier = Modifier
@@ -153,17 +160,19 @@ private fun PlayerScoreTile(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                val legsBadge = if (showSets) {
-                    "S${player.setsWon} · L${player.legsWon}"
-                } else {
-                    "Legs ${player.legsWon}"
+                if (showLegScore) {
+                    val legsBadge = if (showSets) {
+                        "S${player.setsWon} · L${player.legsWon}"
+                    } else {
+                        "Legs ${player.legsWon}"
+                    }
+                    Text(
+                        text = legsBadge,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isActive) OcheTokens.AccentSignal else OcheTokens.InkSecondary,
+                        modifier = Modifier.padding(start = OcheTokens.SpaceXs)
+                    )
                 }
-                Text(
-                    text = legsBadge,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isActive) OcheTokens.AccentSignal else OcheTokens.InkSecondary,
-                    modifier = Modifier.padding(start = OcheTokens.SpaceXs)
-                )
             }
 
             Text(

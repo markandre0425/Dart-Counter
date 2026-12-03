@@ -34,6 +34,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +77,9 @@ fun SetupScreen(
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
+    var showMatchFormat by remember {
+        mutableStateOf(uiState.legsToWinSet > 1 || uiState.setsToWinMatch > 1)
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -223,59 +230,76 @@ fun SetupScreen(
                     }
                 }
 
-                // Legs per set & Sets
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs)
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)
+                // Collapsible match format (legs/sets) so single-game setup stays minimal
+                val formatLabel = when {
+                    uiState.setsToWinMatch > 1 -> "Match format · ${uiState.legsToWinSet} legs, ${uiState.setsToWinMatch} sets"
+                    uiState.legsToWinSet > 1 -> "Match format · First to ${uiState.legsToWinSet} legs"
+                    else -> "Match format · Single game"
+                }
+                ActionTileButton(
+                    label = formatLabel,
+                    background = OcheTokens.SurfaceWell,
+                    foreground = OcheTokens.InkSecondary,
+                    onClick = { showMatchFormat = !showMatchFormat },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(OcheTokens.TouchTargetMin)
+                )
+
+                if (showMatchFormat) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs)
                     ) {
-                        Text(
-                            text = "First to legs",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OcheTokens.InkSecondary
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)) {
-                            listOf(1, 3, 5).forEach { legs ->
-                                val selected = uiState.legsToWinSet == legs
-                                ActionTileButton(
-                                    label = legs.toString(),
-                                    background = if (selected) OcheTokens.SurfaceControlPressed else OcheTokens.SurfaceWell,
-                                    foreground = if (selected) OcheTokens.AccentSignal else OcheTokens.InkSecondary,
-                                    borderColor = if (selected) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
-                                    onClick = { onLegsSelected(legs) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(OcheTokens.TouchTargetMin)
-                                )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)
+                        ) {
+                            Text(
+                                text = "First to legs",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OcheTokens.InkSecondary
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)) {
+                                listOf(1, 3, 5).forEach { legs ->
+                                    val selected = uiState.legsToWinSet == legs
+                                    ActionTileButton(
+                                        label = legs.toString(),
+                                        background = if (selected) OcheTokens.SurfaceControlPressed else OcheTokens.SurfaceWell,
+                                        foreground = if (selected) OcheTokens.AccentSignal else OcheTokens.InkSecondary,
+                                        borderColor = if (selected) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
+                                        onClick = { onLegsSelected(legs) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(OcheTokens.TouchTargetMin)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)
-                    ) {
-                        Text(
-                            text = "First to sets",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OcheTokens.InkSecondary
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)) {
-                            listOf(1, 3).forEach { sets ->
-                                val selected = uiState.setsToWinMatch == sets
-                                ActionTileButton(
-                                    label = sets.toString(),
-                                    background = if (selected) OcheTokens.SurfaceControlPressed else OcheTokens.SurfaceWell,
-                                    foreground = if (selected) OcheTokens.AccentSignal else OcheTokens.InkSecondary,
-                                    borderColor = if (selected) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
-                                    onClick = { onSetsSelected(sets) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(OcheTokens.TouchTargetMin)
-                                )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)
+                        ) {
+                            Text(
+                                text = "First to sets",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OcheTokens.InkSecondary
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)) {
+                                listOf(1, 3).forEach { sets ->
+                                    val selected = uiState.setsToWinMatch == sets
+                                    ActionTileButton(
+                                        label = sets.toString(),
+                                        background = if (selected) OcheTokens.SurfaceControlPressed else OcheTokens.SurfaceWell,
+                                        foreground = if (selected) OcheTokens.AccentSignal else OcheTokens.InkSecondary,
+                                        borderColor = if (selected) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
+                                        onClick = { onSetsSelected(sets) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(OcheTokens.TouchTargetMin)
+                                    )
+                                }
                             }
                         }
                     }

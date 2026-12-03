@@ -26,14 +26,14 @@ import kotlinx.coroutines.flow.update
 
 data class OcheUiState(
     val setupMode: GameMode = GameMode.X01_501,
-    val checkoutRule: CheckoutRule = CheckoutRule.DOUBLE_OUT,
+    val checkoutRule: CheckoutRule = CheckoutRule.STRAIGHT_OUT,
     val cricketVariant: CricketVariant = CricketVariant.STANDARD,
-    val legsToWinSet: Int = 3,
+    val legsToWinSet: Int = 1,
     val setsToWinMatch: Int = 1,
     val playerNames: List<String> = listOf("Player 1", "Player 2"),
     val activeMatch: MatchState? = null,
     val canUndo: Boolean = false,
-    val inputMode: InputMode = InputMode.KEYPAD,
+    val inputMode: InputMode = InputMode.NUMPAD,
     val activeMultiplier: Multiplier = Multiplier.SINGLE,
     val numpadBuffer: String = "",
     val numpadError: String? = null,

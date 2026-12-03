@@ -76,9 +76,9 @@ class MatchHistoryStore(context: Context) {
     }
 
     fun loadInputMode(): InputMode {
-        val raw = prefs.getString(KEY_INPUT_MODE, InputMode.KEYPAD.name)
-        return runCatching { InputMode.valueOf(raw ?: InputMode.KEYPAD.name) }
-            .getOrDefault(InputMode.KEYPAD)
+        val raw = prefs.getString(KEY_INPUT_MODE, InputMode.NUMPAD.name)
+        return runCatching { InputMode.valueOf(raw ?: InputMode.NUMPAD.name) }
+            .getOrDefault(InputMode.NUMPAD)
     }
 
     fun saveInputMode(mode: InputMode) {

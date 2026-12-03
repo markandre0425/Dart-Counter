@@ -29,8 +29,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.oche.darts.domain.CheckoutTable
 import com.oche.darts.domain.DartThrow
 import com.oche.darts.domain.Multiplier
+import com.oche.darts.domain.X01Engine
 import com.oche.darts.ui.theme.OcheTokens
 
 private val QUICK_SCORES = listOf(26, 41, 45, 60, 85, 100, 140, 180)
@@ -204,6 +206,9 @@ fun X01ScoreKeypad(
 
 @Composable
 fun TurnTotalNumpad(
+    activePlayerName: String,
+    activeRemaining: Int,
+    doubleOut: Boolean,
     buffer: String,
     errorText: String?,
     canSubmitTurnTotal: Boolean,
@@ -221,6 +226,9 @@ fun TurnTotalNumpad(
     fun triggerHaptic() {
         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
+
+    val parsedTotal = buffer.toIntOrNull()
+    val previewAfter = parsedTotal?.let { activeRemaining - it }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -243,7 +251,7 @@ fun TurnTotalNumpad(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (buffer.isEmpty()) "Enter 3-dart total" else buffer,
+                    text = if (buffer.isEmpty()) "$activePlayerName: enter score" else buffer,
                     style = if (buffer.isEmpty()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displayMedium,
                     color = if (buffer.isEmpty()) OcheTokens.InkMuted else OcheTokens.InkPrimary
                 )
@@ -258,6 +266,21 @@ fun TurnTotalNumpad(
                         text = "Finish current turn or undo to enter total",
                         style = MaterialTheme.typography.labelMedium,
                         color = OcheTokens.SignalGold
+                    )
+                } else if (parsedTotal != null && previewAfter != null) {
+                    val isInvalidTotal = !X01Engine.isValidTurnTotal(parsedTotal)
+                    val isValidWin = previewAfter == 0 && CheckoutTable.canFinishInOneTurn(activeRemaining, doubleOut)
+                    val isBust = previewAfter < 0 || (doubleOut && previewAfter == 1) || (previewAfter == 0 && !isValidWin)
+                    val (previewText, previewColor) = when {
+                        isInvalidTotal -> "$parsedTotal cannot be scored in 3 darts" to OcheTokens.SignalDanger
+                        isValidWin -> "$activeRemaining → 0 (Checkout)" to OcheTokens.AccentSignal
+                        isBust -> "$activeRemaining → Bust (stays $activeRemaining)" to OcheTokens.SignalDanger
+                        else -> "$activeRemaining → $previewAfter left" to OcheTokens.InkSecondary
+                    }
+                    Text(
+                        text = previewText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = previewColor
                     )
                 }
             }
@@ -362,7 +385,7 @@ fun TurnTotalNumpad(
             )
             val submitEnabled = canSubmitTurnTotal && buffer.isNotEmpty()
             ActionTileButton(
-                label = "Score",
+                label = "Deduct",
                 background = if (submitEnabled) OcheTokens.AccentSignal else OcheTokens.SurfaceControl,
                 foreground = if (submitEnabled) OcheTokens.AccentInk else OcheTokens.InkMuted,
                 enabled = submitEnabled,

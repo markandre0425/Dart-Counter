@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.oche.darts.domain.CheckoutRule
 import com.oche.darts.domain.DartThrow
 import com.oche.darts.domain.InputMode
 import com.oche.darts.domain.MatchState
@@ -95,7 +96,10 @@ fun X01MatchScreen(
                 .padding(horizontal = OcheTokens.SpaceMd, vertical = OcheTokens.SpaceSm),
             verticalArrangement = Arrangement.spacedBy(OcheTokens.SpaceSm)
         ) {
-            X01ScoreboardSection(matchState = matchState)
+            X01ScoreboardSection(
+                matchState = matchState,
+                showTurnTray = uiState.inputMode != InputMode.NUMPAD
+            )
 
             TurnNoticeStrip(notice = matchState.lastNotice)
 
@@ -147,7 +151,11 @@ fun X01MatchScreen(
                 }
 
                 InputMode.NUMPAD -> {
+                    val activePlayer = matchState.x01Players.getOrNull(matchState.activePlayerIndex)
                     TurnTotalNumpad(
+                        activePlayerName = matchState.activePlayerName,
+                        activeRemaining = activePlayer?.remaining ?: 0,
+                        doubleOut = matchState.config.checkoutRule == CheckoutRule.DOUBLE_OUT,
                         buffer = uiState.numpadBuffer,
                         errorText = uiState.numpadError,
                         canSubmitTurnTotal = matchState.currentTurnDarts.isEmpty(),
