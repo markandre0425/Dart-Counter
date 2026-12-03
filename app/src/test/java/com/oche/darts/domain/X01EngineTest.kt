@@ -132,4 +132,48 @@ class X01EngineTest {
         assertTrue(matchWon.isMatchOver)
         assertEquals("p1", matchWon.matchWinnerId)
     }
+
+    @Test
+    fun perDartLegCountFirst9AverageAndBustDartsAreExact() {
+        val solo = MatchConfig(
+            mode = GameMode.X01_501,
+            players = listOf(PlayerConfig("p1", "Solo")),
+            checkoutRule = CheckoutRule.DOUBLE_OUT,
+            legsToWinSet = 1,
+            setsToWinMatch = 1
+        )
+        val engine = MatchEngine(solo)
+
+        // 9-dart finish thrown dart-by-dart: 180 + 180 + 141 (T20, T19, D12)
+        repeat(6) { engine.throwDart(DartThrow(20, Multiplier.TRIPLE)) }
+        engine.throwDart(DartThrow(20, Multiplier.TRIPLE))
+        engine.throwDart(DartThrow(19, Multiplier.TRIPLE))
+        val legWon = engine.throwDart(DartThrow(12, Multiplier.DOUBLE))!!
+
+        val p1 = legWon.x01Players[0]
+        assertTrue(legWon.isMatchOver)
+        assertEquals(9, p1.totalDartsThrown)
+        assertEquals(9, p1.currentLegDarts)
+        assertEquals(9, p1.bestLegDarts)
+        assertEquals(501, p1.totalPointsScored)
+        assertEquals(167.0, p1.first9Average, 0.01)
+
+        // Verify 2-dart bust adds exact 2 darts (not inflated by intermediate darts)
+        val bustEngine = MatchEngine(
+            MatchConfig(
+                mode = GameMode.X01_301,
+                players = listOf(PlayerConfig("p1", "Solo")),
+                checkoutRule = CheckoutRule.DOUBLE_OUT,
+                legsToWinSet = 1,
+                setsToWinMatch = 1
+            )
+        )
+        bustEngine.submitTurnTotal(180) // 121 left, 3 darts
+        bustEngine.submitTurnTotal(81)  // 40 left, 6 darts
+        bustEngine.throwDart(DartThrow(20, Multiplier.SINGLE)) // 20 left
+        val busted = bustEngine.throwDart(DartThrow(20, Multiplier.TRIPLE))!! // bust on 2nd dart
+        assertEquals(8, busted.x01Players[0].totalDartsThrown)
+        assertEquals(8, busted.x01Players[0].currentLegDarts)
+        assertEquals(40, busted.x01Players[0].remaining)
+    }
 }

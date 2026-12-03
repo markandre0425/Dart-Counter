@@ -32,7 +32,7 @@ object CricketEngine {
         var updatedPlayers = players.toMutableList()
         var marksAdded = 0
 
-        if (dart.segment in CricketTargets) {
+        if (dart.segment in CricketTargets && !isTargetDead(players, dart.segment)) {
             val target = dart.segment
             val rawHits = if (target == 25) {
                 if (dart.multiplier == Multiplier.DOUBLE) 2 else 1

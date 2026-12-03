@@ -91,10 +91,9 @@ object X01Engine {
             )
         }
 
-        // Normal non-finishing dart
+        // Normal non-finishing dart (currentLegDarts & totals are committed at turn completion, bust, or finish)
         val updatedAfterDart = player.copy(
             remaining = newRemaining,
-            currentLegDarts = player.currentLegDarts + 1,
             checkoutAttempts = player.checkoutAttempts + if (wasCheckoutAttempt) 1 else 0
         )
 
@@ -112,7 +111,7 @@ object X01Engine {
         // End of 3-dart turn without finish
         val turnPoints = newTurnDarts.sumOf { it.points }
         var finalizedPlayer = recordDartsAndFirst9(
-            player = updatedAfterDart.copy(currentLegDarts = player.currentLegDarts), // recordDartsAndFirst9 adds 3
+            player = updatedAfterDart,
             dartsAdded = 3,
             pointsAdded = turnPoints
         )
@@ -154,8 +153,12 @@ object X01Engine {
         }
 
         if (isBust) {
+            val wasCheckoutAttempt = isCheckoutAttempt(player.remaining, doubleOut)
             val updatedPlayer = recordDartsAndFirst9(
-                player = player.copy(remaining = state.turnStartRemaining),
+                player = player.copy(
+                    remaining = state.turnStartRemaining,
+                    checkoutAttempts = player.checkoutAttempts + if (wasCheckoutAttempt) 1 else 0
+                ),
                 dartsAdded = 3,
                 pointsAdded = 0
             )
@@ -357,8 +360,8 @@ object X01Engine {
 
     private fun isCheckoutAttempt(remaining: Int, doubleOut: Boolean): Boolean =
         if (doubleOut) {
-            remaining in 2..40 && remaining % 2 == 0 || remaining == 50
+            (remaining in 2..40 && remaining % 2 == 0) || remaining == 50
         } else {
-            remaining in 1..20 || remaining == 25 || remaining == 50
+            CheckoutTable.suggestCheckout(remaining, dartsLeft = 1, doubleOut = false) != null
         }
 }

@@ -51,8 +51,16 @@ class CheckoutTableTest {
     @Test
     fun straightOutAllowsNonDoubleFinish() {
         assertEquals(listOf("1"), CheckoutTable.suggestCheckout(1, dartsLeft = 1, doubleOut = false))
+        assertEquals(listOf("18"), CheckoutTable.suggestCheckout(18, dartsLeft = 1, doubleOut = false))
         val route180 = CheckoutTable.suggestCheckout(180, dartsLeft = 3, doubleOut = false)
         assertEquals(listOf("T20", "T20", "T20"), route180)
         assertNull(CheckoutTable.suggestCheckout(180, dartsLeft = 2, doubleOut = false))
+    }
+
+    @Test
+    fun setupPrefersSingleSegmentsOverLowTrebles() {
+        assertEquals(listOf("18", "D20"), CheckoutTable.suggestCheckout(58, dartsLeft = 2, doubleOut = true))
+        assertEquals(listOf("12", "D20"), CheckoutTable.suggestCheckout(52, dartsLeft = 2, doubleOut = true))
+        assertEquals(listOf("3", "D20"), CheckoutTable.suggestCheckout(43, dartsLeft = 2, doubleOut = true))
     }
 }

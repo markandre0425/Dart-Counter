@@ -255,12 +255,17 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun undo() {
+        val current = _uiState.value.activeMatch
         val previous = engine.undo() ?: return
+        if (current?.isMatchOver == true && !previous.isMatchOver) {
+            store.removeMatch(current.matchId)
+        }
         _uiState.update {
             it.copy(
                 activeMatch = previous,
                 canUndo = engine.canUndo,
                 activeMultiplier = Multiplier.SINGLE,
+                recentMatches = store.loadRecentMatches(),
                 numpadError = null
             )
         }

@@ -179,14 +179,17 @@ private fun PlayerScoreTile(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val avgFormatted = String.format(Locale.US, "%.1f", player.threeDartAverage)
                 Text(
                     text = "3DA $avgFormatted",
                     style = MaterialTheme.typography.labelMedium,
-                    color = OcheTokens.InkMuted
+                    color = OcheTokens.InkMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.weight(1f)
                 )
 
                 if (checkoutSuggestion != null) {
@@ -195,6 +198,7 @@ private fun PlayerScoreTile(
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = OcheTokens.SignalGold,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -236,8 +240,7 @@ fun CurrentTurnTray(
                     .weight(0.7f)
                     .height(32.dp)
                     .clip(RoundedCornerShape(OcheTokens.RadiusKey))
-                    .background(if (dart != null) OcheTokens.SurfaceControl else OcheTokens.SurfaceBase)
-                    .border(1.dp, OcheTokens.BorderHairline, RoundedCornerShape(OcheTokens.RadiusKey)),
+                    .background(if (dart != null) OcheTokens.SurfaceControl else OcheTokens.SurfaceBase),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

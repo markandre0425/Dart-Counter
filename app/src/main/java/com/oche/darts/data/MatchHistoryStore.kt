@@ -37,6 +37,16 @@ class MatchHistoryStore(context: Context) {
         prefs.edit().remove(KEY_HISTORY).apply()
     }
 
+    fun removeMatch(matchId: String) {
+        val current = loadRecentMatches()
+        val updated = current.filterNot { it.id == matchId }
+        if (updated.size == current.size) return
+        val array = JSONArray().apply {
+            updated.forEach { put(serializeSummary(it)) }
+        }
+        prefs.edit().putString(KEY_HISTORY, array.toString()).apply()
+    }
+
     fun loadPlayerNames(): List<String> {
         val raw = prefs.getString(KEY_PLAYERS, null) ?: return listOf("Player 1", "Player 2")
         return runCatching {

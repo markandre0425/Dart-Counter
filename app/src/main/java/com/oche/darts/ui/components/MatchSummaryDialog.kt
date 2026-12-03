@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +30,8 @@ import java.util.Locale
 @Composable
 fun LegOrMatchResultDialog(
     matchState: MatchState,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
     onNextLeg: () -> Unit,
     onRematch: () -> Unit,
     onBackToSetup: () -> Unit
@@ -39,13 +43,14 @@ fun LegOrMatchResultDialog(
         matchState.x01Players.firstOrNull { it.id == matchState.legWinnerId }?.name
     } ?: matchState.activePlayerName
 
-    Dialog(onDismissRequest = {}) {
+    Dialog(onDismissRequest = { if (canUndo) onUndo() }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(OcheTokens.RadiusOuter))
                 .background(OcheTokens.SurfaceWell)
                 .border(1.dp, OcheTokens.BorderHairline, RoundedCornerShape(OcheTokens.RadiusOuter))
+                .verticalScroll(rememberScrollState())
                 .padding(OcheTokens.SpaceMd),
             verticalArrangement = Arrangement.spacedBy(OcheTokens.SpaceSm)
         ) {
@@ -84,8 +89,13 @@ fun LegOrMatchResultDialog(
                                 color = OcheTokens.InkSecondary
                             )
                         }
+                        val cricketScoreTag = if (matchState.config.setsToWinMatch > 1) {
+                            "${p.points} pts · S${p.setsWon} L${p.legsWon}"
+                        } else {
+                            "${p.points} pts · L${p.legsWon}"
+                        }
                         Text(
-                            text = "${p.points} pts · L${p.legsWon}",
+                            text = cricketScoreTag,
                             style = MaterialTheme.typography.titleMedium,
                             color = OcheTokens.AccentSignal
                         )
@@ -141,6 +151,17 @@ fun LegOrMatchResultDialog(
                         .fillMaxWidth()
                         .height(OcheTokens.TouchTargetMin)
                 )
+                if (canUndo) {
+                    ActionTileButton(
+                        label = "Undo last dart",
+                        background = OcheTokens.SurfaceControl,
+                        foreground = OcheTokens.InkPrimary,
+                        onClick = onUndo,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(OcheTokens.TouchTargetMin)
+                    )
+                }
                 ActionTileButton(
                     label = "Exit to setup",
                     background = OcheTokens.SurfaceControl,
@@ -148,7 +169,7 @@ fun LegOrMatchResultDialog(
                     onClick = onBackToSetup,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(OcheTokens.TouchTargetMin)
                 )
             } else {
                 ActionTileButton(
@@ -161,6 +182,17 @@ fun LegOrMatchResultDialog(
                         .fillMaxWidth()
                         .height(OcheTokens.TouchTargetMin)
                 )
+                if (canUndo) {
+                    ActionTileButton(
+                        label = "Undo last dart",
+                        background = OcheTokens.SurfaceControl,
+                        foreground = OcheTokens.InkPrimary,
+                        onClick = onUndo,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(OcheTokens.TouchTargetMin)
+                    )
+                }
                 ActionTileButton(
                     label = "New setup",
                     background = OcheTokens.SurfaceControl,
@@ -168,7 +200,7 @@ fun LegOrMatchResultDialog(
                     onClick = onBackToSetup,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(OcheTokens.TouchTargetMin)
                 )
             }
         }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +30,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -48,12 +51,18 @@ import kotlin.math.sin
 fun InteractiveDartboard(
     currentTurnDarts: List<DartThrow>,
     canUndo: Boolean,
+    hapticsEnabled: Boolean,
     onThrowDart: (DartThrow) -> Unit,
     onUndo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val textMeasurer = rememberTextMeasurer()
+    val haptics = LocalHapticFeedback.current
     var lastHitLabel by remember { mutableStateOf<String?>(null) }
+
+    fun triggerHaptic() {
+        if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -62,12 +71,13 @@ fun InteractiveDartboard(
     ) {
         Box(
             modifier = Modifier
-                .weight(1f, fill = false)
+                .fillMaxWidth()
+                .widthIn(max = 360.dp)
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(OcheTokens.RadiusOuter))
                 .background(OcheTokens.BoardRim)
                 .border(1.dp, OcheTokens.BorderHairline, RoundedCornerShape(OcheTokens.RadiusOuter))
-                .pointerInput(Unit) {
+                .pointerInput(hapticsEnabled) {
                     detectTapGestures { offset ->
                         val cx = size.width / 2f
                         val cy = size.height / 2f
@@ -78,6 +88,7 @@ fun InteractiveDartboard(
                         val ny = (offset.y - cy) / boardRadius
                         val dart = DartboardGeometry.hitTest(nx, ny)
                         lastHitLabel = dart.label
+                        triggerHaptic()
                         onThrowDart(dart)
                     }
                 }
@@ -121,7 +132,10 @@ fun InteractiveDartboard(
                 label = "Miss",
                 background = OcheTokens.SurfaceControl,
                 foreground = OcheTokens.InkPrimary,
-                onClick = { onThrowDart(DartThrow.MISS) },
+                onClick = {
+                    triggerHaptic()
+                    onThrowDart(DartThrow.MISS)
+                },
                 modifier = Modifier.height(OcheTokens.TouchTargetMin)
             )
 
@@ -130,7 +144,10 @@ fun InteractiveDartboard(
                 background = OcheTokens.SurfaceControl,
                 foreground = if (canUndo) OcheTokens.InkPrimary else OcheTokens.InkMuted,
                 enabled = canUndo,
-                onClick = onUndo,
+                onClick = {
+                    triggerHaptic()
+                    onUndo()
+                },
                 modifier = Modifier.height(OcheTokens.TouchTargetMin)
             )
         }

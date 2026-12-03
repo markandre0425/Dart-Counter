@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,12 +20,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,8 +37,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.oche.darts.domain.CheckoutRule
@@ -64,12 +72,14 @@ fun SetupScreen(
     onStartMatch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val focusManager = LocalFocusManager.current
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(OcheTokens.SurfaceBase)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .imePadding()
     ) {
         // Broadcast top bar
         Row(
@@ -105,18 +115,22 @@ fun SetupScreen(
                     background = OcheTokens.SurfaceWell,
                     foreground = if (uiState.hapticsEnabled) OcheTokens.InkPrimary else OcheTokens.InkMuted,
                     onClick = onToggleHaptics,
-                    modifier = Modifier.height(36.dp)
+                    modifier = Modifier.height(OcheTokens.TouchTargetMin)
                 )
                 IconButton(
                     onClick = onToggleSound,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(OcheTokens.TouchTargetMin)
                         .clip(RoundedCornerShape(OcheTokens.RadiusKey))
                         .background(OcheTokens.SurfaceWell)
                         .border(1.dp, OcheTokens.BorderHairline, RoundedCornerShape(OcheTokens.RadiusKey))
                 ) {
                     Icon(
-                        imageVector = if (uiState.soundEnabled) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+                        imageVector = if (uiState.soundEnabled) {
+                            Icons.AutoMirrored.Outlined.VolumeUp
+                        } else {
+                            Icons.AutoMirrored.Outlined.VolumeOff
+                        },
                         contentDescription = if (uiState.soundEnabled) "Mute match tones" else "Enable match tones",
                         tint = if (uiState.soundEnabled) OcheTokens.AccentSignal else OcheTokens.InkSecondary
                     )
@@ -184,7 +198,7 @@ fun SetupScreen(
                                 onClick = { onCheckoutRuleSelected(rule) },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(44.dp)
+                                    .height(OcheTokens.TouchTargetMin)
                             )
                         }
                     }
@@ -203,7 +217,7 @@ fun SetupScreen(
                                 onClick = { onCricketVariantSelected(variant) },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(44.dp)
+                                    .height(OcheTokens.TouchTargetMin)
                             )
                         }
                     }
@@ -234,7 +248,7 @@ fun SetupScreen(
                                     onClick = { onLegsSelected(legs) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(44.dp)
+                                        .height(OcheTokens.TouchTargetMin)
                                 )
                             }
                         }
@@ -260,7 +274,7 @@ fun SetupScreen(
                                     onClick = { onSetsSelected(sets) },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(44.dp)
+                                        .height(OcheTokens.TouchTargetMin)
                                 )
                             }
                         }
@@ -283,11 +297,12 @@ fun SetupScreen(
                     if (uiState.playerNames.size < 4) {
                         Row(
                             modifier = Modifier
+                                .heightIn(min = OcheTokens.TouchTargetMin)
                                 .clip(RoundedCornerShape(OcheTokens.RadiusKey))
                                 .background(OcheTokens.SurfaceControl)
                                 .border(1.dp, OcheTokens.BorderHairline, RoundedCornerShape(OcheTokens.RadiusKey))
                                 .clickable(onClick = onAddPlayer)
-                                .padding(horizontal = OcheTokens.SpaceSm, vertical = OcheTokens.SpaceXs),
+                                .padding(horizontal = OcheTokens.SpaceSm),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs)
                         ) {
@@ -307,6 +322,7 @@ fun SetupScreen(
                 }
 
                 uiState.playerNames.forEachIndexed { idx, name ->
+                    val isLast = idx == uiState.playerNames.lastIndex
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -314,7 +330,7 @@ fun SetupScreen(
                             .clip(RoundedCornerShape(OcheTokens.RadiusInner))
                             .background(OcheTokens.SurfaceWell)
                             .border(1.dp, OcheTokens.BorderHairline, RoundedCornerShape(OcheTokens.RadiusInner))
-                            .padding(horizontal = OcheTokens.SpaceSm),
+                            .padding(start = OcheTokens.SpaceSm),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs)
                     ) {
@@ -329,6 +345,14 @@ fun SetupScreen(
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyLarge.copy(color = OcheTokens.InkPrimary),
                             cursorBrush = SolidColor(OcheTokens.AccentSignal),
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = if (isLast) ImeAction.Done else ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                                onDone = { focusManager.clearFocus() }
+                            ),
                             modifier = Modifier.weight(1f),
                             decorationBox = { innerTextField ->
                                 if (name.isEmpty()) {
@@ -344,7 +368,7 @@ fun SetupScreen(
                         if (uiState.playerNames.size > 1) {
                             IconButton(
                                 onClick = { onRemovePlayer(idx) },
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(OcheTokens.TouchTargetMin)
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
@@ -371,15 +395,20 @@ fun SetupScreen(
                         color = OcheTokens.InkPrimary
                     )
                     if (uiState.recentMatches.isNotEmpty()) {
-                        Text(
-                            text = "Clear",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = OcheTokens.InkSecondary,
+                        Box(
                             modifier = Modifier
+                                .heightIn(min = OcheTokens.TouchTargetMin)
                                 .clip(RoundedCornerShape(OcheTokens.RadiusKey))
                                 .clickable(onClick = onClearHistory)
-                                .padding(horizontal = OcheTokens.SpaceXs, vertical = OcheTokens.Space2xs)
-                        )
+                                .padding(horizontal = OcheTokens.SpaceSm),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Clear",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = OcheTokens.InkSecondary
+                            )
+                        }
                     }
                 }
 

@@ -22,8 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.oche.darts.domain.DartThrow
 import com.oche.darts.domain.InputMode
@@ -113,7 +114,7 @@ fun X01MatchScreen(
                         onClick = { onInputModeSelected(mode) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp)
+                            .height(OcheTokens.TouchTargetMin)
                     )
                 }
             }
@@ -139,6 +140,7 @@ fun X01MatchScreen(
                     InteractiveDartboard(
                         currentTurnDarts = matchState.currentTurnDarts,
                         canUndo = uiState.canUndo,
+                        hapticsEnabled = uiState.hapticsEnabled,
                         onThrowDart = onThrowDart,
                         onUndo = onUndo
                     )
@@ -168,6 +170,8 @@ fun X01MatchScreen(
     if (matchState.isLegOver) {
         LegOrMatchResultDialog(
             matchState = matchState,
+            canUndo = uiState.canUndo,
+            onUndo = onUndo,
             onNextLeg = onNextLeg,
             onRematch = onRematch,
             onBackToSetup = onExitToSetup
@@ -190,12 +194,13 @@ fun MatchTopBar(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs)
         ) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(OcheTokens.TouchTargetMin)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
@@ -206,16 +211,22 @@ fun MatchTopBar(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = OcheTokens.InkPrimary
+                color = OcheTokens.InkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
         IconButton(
             onClick = onToggleSound,
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(OcheTokens.TouchTargetMin)
         ) {
             Icon(
-                imageVector = if (soundEnabled) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+                imageVector = if (soundEnabled) {
+                    Icons.AutoMirrored.Outlined.VolumeUp
+                } else {
+                    Icons.AutoMirrored.Outlined.VolumeOff
+                },
                 contentDescription = if (soundEnabled) "Mute match tones" else "Enable match tones",
                 tint = if (soundEnabled) OcheTokens.AccentSignal else OcheTokens.InkSecondary
             )

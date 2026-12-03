@@ -78,7 +78,7 @@ fun X01ScoreKeypad(
                 val enabled = canSubmitQuickScore
                 Box(
                     modifier = Modifier
-                        .heightIn(min = 38.dp)
+                        .heightIn(min = OcheTokens.TouchTargetMin)
                         .clip(RoundedCornerShape(OcheTokens.RadiusKey))
                         .background(if (enabled) OcheTokens.SurfaceWell else OcheTokens.SurfaceBase)
                         .border(
@@ -266,11 +266,12 @@ fun TurnTotalNumpad(
                     label = "Del",
                     background = OcheTokens.SurfaceControl,
                     foreground = OcheTokens.InkSecondary,
+                    borderColor = OcheTokens.SurfaceControl,
                     onClick = {
                         triggerHaptic()
                         onBackspace()
                     },
-                    modifier = Modifier.height(40.dp)
+                    modifier = Modifier.height(OcheTokens.TouchTargetMin)
                 )
             }
         }
@@ -296,7 +297,7 @@ fun TurnTotalNumpad(
                         triggerHaptic()
                         onQuickScoreTapped(total)
                     },
-                    modifier = Modifier.height(40.dp)
+                    modifier = Modifier.height(OcheTokens.TouchTargetMin)
                 )
             }
         }
@@ -529,7 +530,7 @@ private fun MultiplierSelectorRow(
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .height(OcheTokens.TouchTargetMin)
             )
         }
     }
@@ -548,7 +549,7 @@ fun ActionTileButton(
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = OcheTokens.TouchTargetMin)
             .clip(RoundedCornerShape(OcheTokens.RadiusKey))
             .background(background)
             .border(1.dp, borderColor, RoundedCornerShape(OcheTokens.RadiusKey))

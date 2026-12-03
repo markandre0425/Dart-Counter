@@ -99,13 +99,16 @@ fun CricketMatchScreen(
                         .fillMaxWidth()
                         .background(OcheTokens.SurfaceControl)
                         .padding(horizontal = OcheTokens.SpaceSm, vertical = OcheTokens.SpaceXs),
+                    horizontalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Target",
                         style = MaterialTheme.typography.labelMedium,
                         color = OcheTokens.InkSecondary,
-                        modifier = Modifier.width(46.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.width(42.dp)
                     )
                     players.forEachIndexed { idx, p ->
                         val active = idx == matchState.activePlayerIndex && !matchState.isLegOver
@@ -118,13 +121,21 @@ fun CricketMatchScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (active) OcheTokens.AccentSignal else OcheTokens.InkPrimary,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
                             )
                             Text(
                                 text = "${p.points} pts",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if (active) OcheTokens.InkPrimary else OcheTokens.InkSecondary
+                                style = if (players.size >= 3) {
+                                    MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                                } else {
+                                    MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                },
+                                color = if (active) OcheTokens.InkPrimary else OcheTokens.InkSecondary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                             val meta = if (showSets) {
                                 "S${p.setsWon} L${p.legsWon}"
@@ -135,7 +146,10 @@ fun CricketMatchScreen(
                             Text(
                                 text = meta,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = OcheTokens.InkMuted
+                                color = OcheTokens.InkMuted,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -149,13 +163,16 @@ fun CricketMatchScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = OcheTokens.SpaceSm, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(OcheTokens.Space2xs),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (target == 25) "Bull" else target.toString(),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = if (isDead) OcheTokens.InkMuted else OcheTokens.InkPrimary,
-                            modifier = Modifier.width(46.dp)
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.width(42.dp)
                         )
                         players.forEachIndexed { idx, p ->
                             val active = idx == matchState.activePlayerIndex && !matchState.isLegOver
@@ -194,7 +211,7 @@ fun CricketMatchScreen(
                         onClick = { onInputModeSelected(mode) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp)
+                            .height(OcheTokens.TouchTargetMin)
                     )
                 }
             }
@@ -203,6 +220,7 @@ fun CricketMatchScreen(
                 InteractiveDartboard(
                     currentTurnDarts = matchState.currentTurnDarts,
                     canUndo = uiState.canUndo,
+                    hapticsEnabled = uiState.hapticsEnabled,
                     onThrowDart = onThrowDart,
                     onUndo = onUndo
                 )
@@ -224,6 +242,8 @@ fun CricketMatchScreen(
     if (matchState.isLegOver) {
         LegOrMatchResultDialog(
             matchState = matchState,
+            canUndo = uiState.canUndo,
+            onUndo = onUndo,
             onNextLeg = onNextLeg,
             onRematch = onRematch,
             onBackToSetup = onExitToSetup

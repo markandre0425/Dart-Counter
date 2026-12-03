@@ -43,17 +43,28 @@ object CheckoutTable {
         .sortedWith(compareBy<Candidate> { it.preferenceRank }.thenByDescending { it.points })
 
     private val anyFinishers: List<Candidate> = allThrows
-        .sortedWith(compareByDescending<Candidate> { it.points }.thenBy { it.preferenceRank })
+        .sortedWith(
+            compareByDescending<Candidate> { it.points }
+                .thenBy { candidate ->
+                    when {
+                        !candidate.isDouble && !candidate.label.startsWith("T") -> 0
+                        candidate.isDouble -> 1
+                        else -> 2
+                    }
+                }
+                .thenBy { it.preferenceRank }
+        )
 
     private val setupThrows: List<Candidate> = allThrows
         .sortedWith(
             compareBy<Candidate> { candidate ->
-                // Prefer high trebles, 25, singles 20..1 before odd doubles when setting up
+                // Prefer high trebles (T7..T20), 25, singles (1..20) ahead of T1..T6 and doubles
                 when {
-                    candidate.label.startsWith("T") -> 0
+                    candidate.label.startsWith("T") && candidate.points > 20 -> 0
                     candidate.label == "25" -> 1
-                    !candidate.isDouble -> 2
-                    else -> 3
+                    !candidate.isDouble && !candidate.label.startsWith("T") -> 2
+                    candidate.label.startsWith("T") -> 3
+                    else -> 4
                 }
             }.thenByDescending { it.points }
         )

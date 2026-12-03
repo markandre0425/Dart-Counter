@@ -28,12 +28,15 @@ class CricketEngineTest {
         assertEquals(80, endTurn1.cricketPlayers[0].points)
         assertEquals(1, endTurn1.activePlayerIndex)
 
-        // p2 closes 20 with T20, then hits S20 (now both closed -> dead, 0 points added)
+        // p2 closes 20 with T20, then hits S20 (now both closed -> dead, 0 points and 0 marks added)
         engine.throwDart(DartThrow(20, Multiplier.TRIPLE))
+        val marksBeforeDead = engine.currentState!!.cricketPlayers[1].totalMarks
         val deadHit = engine.throwDart(DartThrow(20, Multiplier.SINGLE))!!
         assertTrue(CricketEngine.isTargetDead(deadHit.cricketPlayers, 20))
         assertEquals(0, deadHit.cricketPlayers[1].points)
         assertEquals(80, deadHit.cricketPlayers[0].points)
+        assertEquals(3, deadHit.cricketPlayers[1].marksFor(20))
+        assertEquals(marksBeforeDead, deadHit.cricketPlayers[1].totalMarks)
     }
 
     @Test
