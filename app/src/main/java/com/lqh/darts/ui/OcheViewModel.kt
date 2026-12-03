@@ -2,6 +2,7 @@ package com.lqh.darts.ui
 
 import android.app.Application
 import android.content.Context
+import android.speech.tts.TextToSpeech
 import androidx.lifecycle.AndroidViewModel
 import com.lqh.darts.domain.CheckoutRule
 import com.lqh.darts.domain.MatchConfig
@@ -9,6 +10,7 @@ import com.lqh.darts.domain.MatchEngine
 import com.lqh.darts.domain.MatchState
 import com.lqh.darts.domain.PlayerConfig
 import com.lqh.darts.domain.X01Engine
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +26,8 @@ data class OcheUiState(
     val activeMatch: MatchState? = null,
     val canUndo: Boolean = false,
     val numpadBuffer: String = "",
-    val numpadError: String? = null
+    val numpadError: String? = null,
+    val ttsEnabled: Boolean = true
 ) {
     val effectiveStartingScore: Int?
         get() = if (isCustomScore) {
@@ -39,8 +42,71 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("lqh_darts_prefs", Context.MODE_PRIVATE)
     private val engine = MatchEngine()
 
-    private val _uiState = MutableStateFlow(OcheUiState(playerNames = loadPlayerNames()))
+    private val _uiState = MutableStateFlow(
+        OcheUiState(
+            playerNames = loadPlayerNames(),
+            ttsEnabled = prefs.getBoolean("tts_enabled", true)
+        )
+    )
     val uiState: StateFlow<OcheUiState> = _uiState.asStateFlow()
+
+    @Volatile
+    private var tts: TextToSpeech? = null
+
+    @Volatile
+    private var ttsReady = false
+
+    @Volatile
+    private var isCleared = false
+
+    init {
+        if (_uiState.value.ttsEnabled) {
+            ensureTtsInitialized()
+        }
+    }
+
+    private fun ensureTtsInitialized() {
+        if (tts != null || isCleared) return
+        var instance: TextToSpeech? = null
+        instance = TextToSpeech(getApplication<Application>()) { status ->
+            if (isCleared) {
+                runCatching { instance?.shutdown() }
+                if (tts === instance) tts = null
+                return@TextToSpeech
+            }
+            if (status == TextToSpeech.SUCCESS) {
+                val activeTts = instance ?: return@TextToSpeech
+                val localeResult = activeTts.setLanguage(Locale.getDefault())
+                if (localeResult == TextToSpeech.LANG_MISSING_DATA || localeResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    activeTts.setLanguage(Locale.US)
+                }
+                ttsReady = true
+            }
+        }
+        if (isCleared) {
+            runCatching { instance.shutdown() }
+        } else {
+            tts = instance
+        }
+    }
+
+    fun toggleTts() {
+        val nextEnabled = !_uiState.value.ttsEnabled
+        prefs.edit().putBoolean("tts_enabled", nextEnabled).apply()
+        _uiState.update { it.copy(ttsEnabled = nextEnabled) }
+        if (nextEnabled) {
+            ensureTtsInitialized()
+        } else {
+            runCatching { tts?.stop() }
+        }
+    }
+
+    private fun speak(text: String) {
+        if (!_uiState.value.ttsEnabled || !ttsReady) return
+        runCatching {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "lqh_score")
+        }
+    }
 
     fun selectPresetScore(score: Int) {
         _uiState.update { it.copy(startingScore = score, isCustomScore = false) }
@@ -131,6 +197,10 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun submitNumpad() {
+        val before = _uiState.value.activeMatch ?: return
+        if (before.isMatchOver) return
+        val actingPlayer = before.players.getOrNull(before.activePlayerIndex) ?: return
+
         val raw = _uiState.value.numpadBuffer
         if (raw.isEmpty()) return
         val total = raw.toIntOrNull() ?: return
@@ -138,6 +208,11 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(numpadError = "$total cannot be scored in 3 darts") }
             return
         }
+        val outcome = X01Engine.evaluateTurn(
+            remaining = actingPlayer.remaining,
+            total = total,
+            doubleOut = before.config.checkoutRule == CheckoutRule.DOUBLE_OUT
+        )
         val next = engine.submitTurnTotal(total) ?: return
         _uiState.update {
             it.copy(
@@ -147,10 +222,13 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
                 numpadError = null
             )
         }
+        val updatedRemaining = next.players.getOrNull(before.activePlayerIndex)?.remaining ?: actingPlayer.remaining
+        X01Engine.announcementForTurn(actingPlayer.name, outcome, updatedRemaining)?.let(::speak)
     }
 
     fun undo() {
         val previous = engine.undo() ?: return
+        runCatching { tts?.stop() }
         _uiState.update {
             it.copy(
                 activeMatch = previous,
@@ -162,6 +240,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rematch() {
         val config = _uiState.value.activeMatch?.config ?: return
+        runCatching { tts?.stop() }
         val match = engine.startNewMatch(config)
         _uiState.update {
             it.copy(
@@ -174,6 +253,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun exitToSetup() {
+        runCatching { tts?.stop() }
         engine.clearMatch()
         _uiState.update {
             it.copy(
@@ -183,6 +263,17 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
                 numpadError = null
             )
         }
+    }
+
+    override fun onCleared() {
+        isCleared = true
+        ttsReady = false
+        runCatching {
+            tts?.stop()
+            tts?.shutdown()
+        }
+        tts = null
+        super.onCleared()
     }
 
     private fun loadPlayerNames(): List<String> {

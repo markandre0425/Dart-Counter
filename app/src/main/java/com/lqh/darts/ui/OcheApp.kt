@@ -104,7 +104,8 @@ fun OcheApp(viewModel: OcheViewModel = viewModel()) {
                     onNumpadSubmit = viewModel::submitNumpad,
                     onUndo = viewModel::undo,
                     onRematch = viewModel::rematch,
-                    onExitToSetup = viewModel::exitToSetup
+                    onExitToSetup = viewModel::exitToSetup,
+                    onToggleTts = viewModel::toggleTts
                 )
             }
         }

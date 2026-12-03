@@ -402,7 +402,7 @@ fun SetupScreen(
                     color = OcheTokens.InkPrimary
                 )
                 Text(
-                    text = "Version 1.0.0",
+                    text = "Version 1.0.1",
                     style = MaterialTheme.typography.labelMedium,
                     color = OcheTokens.InkMuted
                 )

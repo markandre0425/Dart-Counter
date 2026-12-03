@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +64,7 @@ fun X01MatchScreen(
     onUndo: () -> Unit,
     onRematch: () -> Unit,
     onExitToSetup: () -> Unit,
+    onToggleTts: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -92,6 +98,10 @@ fun X01MatchScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
+            )
+            VoiceToggleButton(
+                enabled = uiState.ttsEnabled,
+                onToggle = onToggleTts
             )
             Image(
                 painter = painterResource(id = R.drawable.bg_barangay_seal),
@@ -145,6 +155,40 @@ fun X01MatchScreen(
             onUndo = onUndo,
             onRematch = onRematch,
             onBackToSetup = onExitToSetup
+        )
+    }
+}
+
+@Composable
+private fun VoiceToggleButton(
+    enabled: Boolean,
+    onToggle: () -> Unit
+) {
+    val shape = RoundedCornerShape(OcheTokens.RadiusKey)
+    Box(
+        modifier = Modifier
+            .heightIn(min = OcheTokens.TouchTargetMin)
+            .clip(shape)
+            .background(if (enabled) OcheTokens.SurfaceControl else OcheTokens.SurfaceWell)
+            .border(
+                width = 1.dp,
+                color = if (enabled) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
+                shape = shape
+            )
+            .toggleable(
+                value = enabled,
+                role = Role.Switch,
+                onValueChange = { onToggle() }
+            )
+            .semantics { contentDescription = "Voice announcements" }
+            .padding(horizontal = OcheTokens.SpaceSm),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (enabled) "Voice on" else "Voice off",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (enabled) OcheTokens.AccentSignal else OcheTokens.InkMuted,
+            maxLines = 1
         )
     }
 }

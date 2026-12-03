@@ -28,6 +28,14 @@ object X01Engine {
         return TurnOutcome.SCORED
     }
 
+    fun announcementForTurn(playerName: String, outcome: TurnOutcome, newRemaining: Int): String? =
+        when (outcome) {
+            TurnOutcome.SCORED -> "$playerName, $newRemaining"
+            TurnOutcome.BUST -> "Bust"
+            TurnOutcome.CHECKOUT -> "$playerName wins"
+            TurnOutcome.INVALID_TOTAL -> null
+        }
+
     fun createInitialState(config: MatchConfig): MatchState {
         val start = config.startingScore.coerceAtLeast(2)
         return MatchState(

@@ -123,4 +123,12 @@ class X01EngineTest {
         assertEquals(180, p1.highestTurn)
         assertEquals(75.25, p1.threeDartAverage, 0.01)
     }
+
+    @Test
+    fun announcementForTurnMatchesOutcome() {
+        assertEquals("Mark, 441", X01Engine.announcementForTurn("Mark", TurnOutcome.SCORED, 441))
+        assertEquals("Bust", X01Engine.announcementForTurn("Mark", TurnOutcome.BUST, 20))
+        assertEquals("Player 1 wins", X01Engine.announcementForTurn("Player 1", TurnOutcome.CHECKOUT, 0))
+        assertNull(X01Engine.announcementForTurn("Mark", TurnOutcome.INVALID_TOTAL, 501))
+    }
 }
