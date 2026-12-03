@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OcheDarts"
+rootProject.name = "LowerQuirinoHillDartsCounter"
 include(":app")
