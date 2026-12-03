@@ -8,6 +8,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.OcheDarts">
+        <meta-data
+            android:name="developer"
+            android:value="Mark Andre Steup" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
