@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +32,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -99,17 +99,15 @@ fun X01MatchScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            VoiceToggleButton(
-                enabled = uiState.ttsEnabled,
-                onToggle = onToggleTts
-            )
             Image(
                 painter = painterResource(id = R.drawable.bg_barangay_seal),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .padding(end = OcheTokens.SpaceXs)
-                    .size(24.dp)
+                modifier = Modifier.size(24.dp)
+            )
+            VoiceToggleButton(
+                enabled = uiState.ttsEnabled,
+                onToggle = onToggleTts
             )
         }
 
@@ -164,31 +162,25 @@ private fun VoiceToggleButton(
     enabled: Boolean,
     onToggle: () -> Unit
 ) {
-    val shape = RoundedCornerShape(OcheTokens.RadiusKey)
-    Box(
+    val haptics = LocalHapticFeedback.current
+    IconToggleButton(
+        checked = enabled,
+        onCheckedChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onToggle()
+        },
         modifier = Modifier
-            .heightIn(min = OcheTokens.TouchTargetMin)
-            .clip(shape)
-            .background(if (enabled) OcheTokens.SurfaceControl else OcheTokens.SurfaceWell)
-            .border(
-                width = 1.dp,
-                color = if (enabled) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
-                shape = shape
-            )
-            .toggleable(
-                value = enabled,
-                role = Role.Switch,
-                onValueChange = { onToggle() }
-            )
-            .semantics { contentDescription = "Voice announcements" }
-            .padding(horizontal = OcheTokens.SpaceSm),
-        contentAlignment = Alignment.Center
+            .size(OcheTokens.TouchTargetMin)
+            .semantics {
+                stateDescription = if (enabled) "On" else "Off"
+            }
     ) {
-        Text(
-            text = if (enabled) "Voice on" else "Voice off",
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = if (enabled) OcheTokens.AccentSignal else OcheTokens.InkMuted,
-            maxLines = 1
+        Icon(
+            painter = painterResource(
+                id = if (enabled) R.drawable.ic_volume_on else R.drawable.ic_volume_off
+            ),
+            contentDescription = "Voice announcements",
+            tint = if (enabled) OcheTokens.InkPrimary else OcheTokens.InkMuted
         )
     }
 }
