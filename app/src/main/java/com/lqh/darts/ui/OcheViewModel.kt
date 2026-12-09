@@ -26,8 +26,8 @@ data class OcheUiState(
     val activeMatch: MatchState? = null,
     val canUndo: Boolean = false,
     val numpadBuffer: String = "",
-    val numpadError: String? = null,
-    val ttsEnabled: Boolean = true
+    val ttsEnabled: Boolean = true,
+    val scoreScale: Float = 1.0f
 ) {
     val effectiveStartingScore: Int?
         get() = if (isCustomScore) {
@@ -45,7 +45,8 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(
         OcheUiState(
             playerNames = loadPlayerNames(),
-            ttsEnabled = prefs.getBoolean("tts_enabled", true)
+            ttsEnabled = prefs.getBoolean("tts_enabled", true),
+            scoreScale = prefs.getFloat("score_scale", 1.0f).coerceIn(1.0f, 1.4f)
         )
     )
     val uiState: StateFlow<OcheUiState> = _uiState.asStateFlow()
@@ -99,6 +100,12 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             runCatching { tts?.stop() }
         }
+    }
+
+    fun setScoreScale(scale: Float) {
+        val clamped = scale.coerceIn(1.0f, 1.4f)
+        prefs.edit().putFloat("score_scale", clamped).apply()
+        _uiState.update { it.copy(scoreScale = clamped) }
     }
 
     private fun speak(text: String) {
@@ -167,8 +174,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
                 playerNames = cleanedNames,
                 activeMatch = match,
                 canUndo = engine.canUndo,
-                numpadBuffer = "",
-                numpadError = null
+                numpadBuffer = ""
             )
         }
     }
@@ -180,20 +186,12 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
             if (current.length >= 3) return@update state
             val candidate = if (current == "0") digit.toString() else current + digit
             val parsed = candidate.toIntOrNull() ?: return@update state
-            if (parsed > 180) {
-                state.copy(numpadError = "Max 3-dart score is 180")
-            } else {
-                state.copy(numpadBuffer = candidate, numpadError = null)
-            }
+            if (parsed > 180) state else state.copy(numpadBuffer = candidate)
         }
     }
 
     fun backspaceNumpad() {
-        _uiState.update { it.copy(numpadBuffer = it.numpadBuffer.dropLast(1), numpadError = null) }
-    }
-
-    fun clearNumpad() {
-        _uiState.update { it.copy(numpadBuffer = "", numpadError = null) }
+        _uiState.update { it.copy(numpadBuffer = it.numpadBuffer.dropLast(1)) }
     }
 
     fun submitNumpad() {
@@ -204,10 +202,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
         val raw = _uiState.value.numpadBuffer
         if (raw.isEmpty()) return
         val total = raw.toIntOrNull() ?: return
-        if (!X01Engine.isValidTurnTotal(total)) {
-            _uiState.update { it.copy(numpadError = "$total cannot be scored in 3 darts") }
-            return
-        }
+        if (!X01Engine.isValidTurnTotal(total)) return
         val outcome = X01Engine.evaluateTurn(
             remaining = actingPlayer.remaining,
             total = total,
@@ -218,8 +213,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 activeMatch = next,
                 canUndo = engine.canUndo,
-                numpadBuffer = "",
-                numpadError = null
+                numpadBuffer = ""
             )
         }
         val updatedRemaining = next.players.getOrNull(before.activePlayerIndex)?.remaining ?: actingPlayer.remaining
@@ -232,8 +226,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update {
             it.copy(
                 activeMatch = previous,
-                canUndo = engine.canUndo,
-                numpadError = null
+                canUndo = engine.canUndo
             )
         }
     }
@@ -246,8 +239,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 activeMatch = match,
                 canUndo = engine.canUndo,
-                numpadBuffer = "",
-                numpadError = null
+                numpadBuffer = ""
             )
         }
     }
@@ -259,8 +251,7 @@ class OcheViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 activeMatch = null,
                 canUndo = false,
-                numpadBuffer = "",
-                numpadError = null
+                numpadBuffer = ""
             )
         }
     }

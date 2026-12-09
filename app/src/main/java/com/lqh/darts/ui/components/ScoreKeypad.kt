@@ -31,21 +31,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.lqh.darts.domain.TurnOutcome
 import com.lqh.darts.domain.X01Engine
 import com.lqh.darts.ui.theme.OcheTokens
 
 @Composable
 fun TurnTotalNumpad(
-    activePlayerName: String,
-    activeRemaining: Int,
-    doubleOut: Boolean,
     buffer: String,
-    errorText: String?,
     canUndo: Boolean,
     onDigit: (Char) -> Unit,
     onBackspace: () -> Unit,
-    onClear: () -> Unit,
     onSubmit: () -> Unit,
     onUndo: () -> Unit,
     modifier: Modifier = Modifier
@@ -54,72 +48,11 @@ fun TurnTotalNumpad(
     fun tap() = haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
 
     val parsedTotal = buffer.toIntOrNull()
-    val previewAfter = parsedTotal?.let { activeRemaining - it }
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs)
     ) {
-        // Readout reserves 2 lines + 76dp minimum so keys never jump at 1x and text never clips at 2x
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 76.dp)
-                .clip(RoundedCornerShape(OcheTokens.RadiusInner))
-                .background(OcheTokens.SurfaceCardOverlay)
-                .border(
-                    1.dp,
-                    if (errorText != null) OcheTokens.SignalDanger else OcheTokens.BorderHairline,
-                    RoundedCornerShape(OcheTokens.RadiusInner)
-                )
-                .padding(horizontal = OcheTokens.SpaceMd, vertical = OcheTokens.SpaceSm),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (buffer.isEmpty()) "$activePlayerName: enter score" else buffer,
-                    style = if (buffer.isEmpty()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.displayMedium,
-                    color = if (buffer.isEmpty()) OcheTokens.InkMuted else OcheTokens.InkPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val (subText, subColor) = when {
-                    errorText != null -> errorText to OcheTokens.SignalDanger
-                    parsedTotal != null && previewAfter != null -> {
-                        when (X01Engine.evaluateTurn(activeRemaining, parsedTotal, doubleOut)) {
-                            TurnOutcome.INVALID_TOTAL -> "$parsedTotal cannot be scored in 3 darts" to OcheTokens.SignalDanger
-                            TurnOutcome.CHECKOUT -> "$activeRemaining → 0 (Checkout)" to OcheTokens.AccentSignal
-                            TurnOutcome.BUST -> "$activeRemaining → Bust (stays $activeRemaining)" to OcheTokens.SignalDanger
-                            TurnOutcome.SCORED -> "$activeRemaining → $previewAfter left" to OcheTokens.InkSecondary
-                        }
-                    }
-                    else -> " " to OcheTokens.InkMuted
-                }
-                Text(
-                    text = subText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = subColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (buffer.isNotEmpty()) {
-                ActionTileButton(
-                    label = "Del",
-                    contentDescription = "Delete last digit",
-                    background = OcheTokens.SurfaceControl,
-                    foreground = OcheTokens.InkSecondary,
-                    borderColor = OcheTokens.SurfaceControl,
-                    onClick = {
-                        tap()
-                        onBackspace()
-                    },
-                    modifier = Modifier.heightIn(min = OcheTokens.TouchTargetMin)
-                )
-            }
-        }
-
         val numRows = listOf(
             listOf('1', '2', '3'),
             listOf('4', '5', '6'),
@@ -152,13 +85,14 @@ fun TurnTotalNumpad(
             horizontalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs)
         ) {
             ActionTileButton(
-                label = if (buffer.isNotEmpty()) "Clear" else "Undo",
+                label = if (buffer.isNotEmpty()) "Del" else "Undo",
+                contentDescription = if (buffer.isNotEmpty()) "Delete last digit" else null,
                 background = OcheTokens.SurfaceCardOverlay,
                 foreground = if (buffer.isNotEmpty() || canUndo) OcheTokens.InkPrimary else OcheTokens.InkMuted,
                 enabled = buffer.isNotEmpty() || canUndo,
                 onClick = {
                     tap()
-                    if (buffer.isNotEmpty()) onClear() else onUndo()
+                    if (buffer.isNotEmpty()) onBackspace() else onUndo()
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -177,11 +111,24 @@ fun TurnTotalNumpad(
                     .heightIn(min = 52.dp)
             )
             val submitEnabled = parsedTotal != null && X01Engine.isValidTurnTotal(parsedTotal)
+            val invalidTotal = parsedTotal != null && !X01Engine.isValidTurnTotal(parsedTotal)
             ActionTileButton(
-                label = "Deduct",
+                label = when {
+                    invalidTotal -> "$buffer invalid"
+                    buffer.isNotEmpty() -> "Deduct $buffer"
+                    else -> "Deduct"
+                },
                 background = if (submitEnabled) OcheTokens.AccentSignal else OcheTokens.SurfaceControl,
-                foreground = if (submitEnabled) OcheTokens.AccentInk else OcheTokens.InkMuted,
-                borderColor = if (submitEnabled) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
+                foreground = when {
+                    submitEnabled -> OcheTokens.AccentInk
+                    invalidTotal -> OcheTokens.SignalDanger
+                    else -> OcheTokens.InkMuted
+                },
+                borderColor = when {
+                    submitEnabled -> OcheTokens.AccentSignal
+                    invalidTotal -> OcheTokens.SignalDanger
+                    else -> OcheTokens.BorderHairline
+                },
                 enabled = submitEnabled,
                 onClick = {
                     tap()

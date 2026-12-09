@@ -8,10 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,37 +23,51 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lqh.darts.R
-import com.lqh.darts.domain.CheckoutRule
 import com.lqh.darts.domain.MatchState
 import com.lqh.darts.domain.TurnEvent
 import com.lqh.darts.domain.TurnNotice
 import com.lqh.darts.ui.OcheUiState
+import com.lqh.darts.ui.components.ActionTileButton
 import com.lqh.darts.ui.components.MatchResultDialog
 import com.lqh.darts.ui.components.TurnTotalNumpad
 import com.lqh.darts.ui.components.X01ScoreboardSection
 import com.lqh.darts.ui.theme.OcheTokens
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun X01MatchScreen(
     uiState: OcheUiState,
@@ -59,14 +75,15 @@ fun X01MatchScreen(
     onRequestExit: () -> Unit,
     onNumpadDigit: (Char) -> Unit,
     onNumpadBackspace: () -> Unit,
-    onNumpadClear: () -> Unit,
     onNumpadSubmit: () -> Unit,
     onUndo: () -> Unit,
     onRematch: () -> Unit,
     onExitToSetup: () -> Unit,
     onToggleTts: () -> Unit,
+    onScoreScaleChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showScoreSizeSheet by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -105,6 +122,16 @@ fun X01MatchScreen(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(24.dp)
             )
+            IconButton(
+                onClick = { showScoreSizeSheet = true },
+                modifier = Modifier.size(OcheTokens.TouchTargetMin)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_text_size),
+                    contentDescription = "Customize score size",
+                    tint = if (uiState.scoreScale > 1.01f) OcheTokens.InkPrimary else OcheTokens.InkSecondary
+                )
+            }
             VoiceToggleButton(
                 enabled = uiState.ttsEnabled,
                 onToggle = onToggleTts
@@ -119,27 +146,45 @@ fun X01MatchScreen(
                 .padding(horizontal = OcheTokens.SpaceMd, vertical = OcheTokens.SpaceSm),
             verticalArrangement = Arrangement.spacedBy(OcheTokens.SpaceSm)
         ) {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(OcheTokens.SpaceSm)
+                    .fillMaxWidth()
             ) {
-                X01ScoreboardSection(matchState = matchState)
-                TurnNoticeStrip(notice = matchState.lastNotice)
+                val minHeightForFill = if (matchState.players.size > 2) 260.dp else 180.dp
+                val fillAvailableHeight = maxHeight >= minHeightForFill && LocalDensity.current.fontScale <= 1.35f
+
+                Column(
+                    modifier = if (fillAvailableHeight) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    },
+                    verticalArrangement = Arrangement.spacedBy(OcheTokens.SpaceSm)
+                ) {
+                    X01ScoreboardSection(
+                        matchState = matchState,
+                        fillHeight = fillAvailableHeight,
+                        scoreScale = uiState.scoreScale,
+                        modifier = if (fillAvailableHeight) {
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        } else {
+                            Modifier.fillMaxWidth()
+                        }
+                    )
+                    TurnNoticeStrip(notice = matchState.lastNotice)
+                }
             }
 
-            val activePlayer = matchState.players.getOrNull(matchState.activePlayerIndex)
             TurnTotalNumpad(
-                activePlayerName = matchState.activePlayerName,
-                activeRemaining = activePlayer?.remaining ?: 0,
-                doubleOut = matchState.config.checkoutRule == CheckoutRule.DOUBLE_OUT,
                 buffer = uiState.numpadBuffer,
-                errorText = uiState.numpadError,
                 canUndo = uiState.canUndo,
                 onDigit = onNumpadDigit,
                 onBackspace = onNumpadBackspace,
-                onClear = onNumpadClear,
                 onSubmit = onNumpadSubmit,
                 onUndo = onUndo
             )
@@ -154,6 +199,74 @@ fun X01MatchScreen(
             onRematch = onRematch,
             onBackToSetup = onExitToSetup
         )
+    }
+
+    if (showScoreSizeSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showScoreSizeSheet = false },
+            sheetState = sheetState,
+            containerColor = OcheTokens.SurfaceWell,
+            scrimColor = Color.Black.copy(alpha = 0.25f)
+        ) {
+            val pct = ((uiState.scoreScale - 1f) * 100f).roundToInt()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = OcheTokens.SpaceMd)
+                    .padding(bottom = OcheTokens.SpaceLg),
+                verticalArrangement = Arrangement.spacedBy(OcheTokens.SpaceSm)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Score digit size",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = OcheTokens.InkPrimary
+                    )
+                    Text(
+                        text = if (pct == 0) "Default" else "+$pct%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = OcheTokens.AccentSignal
+                    )
+                }
+                Slider(
+                    value = uiState.scoreScale,
+                    onValueChange = onScoreScaleChange,
+                    valueRange = 1.0f..1.4f,
+                    steps = 3,
+                    colors = SliderDefaults.colors(
+                        thumbColor = OcheTokens.AccentSignal,
+                        activeTrackColor = OcheTokens.AccentSignal,
+                        inactiveTrackColor = OcheTokens.SurfaceControl
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Score digit size" }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(OcheTokens.SpaceXs)
+                ) {
+                    listOf("Default" to 1.0f, "Large" to 1.2f, "Max" to 1.4f).forEach { (label, value) ->
+                        val selected = abs(uiState.scoreScale - value) < 0.05f
+                        ActionTileButton(
+                            label = label,
+                            background = if (selected) OcheTokens.SurfaceControlPressed else OcheTokens.SurfaceCardOverlay,
+                            foreground = if (selected) OcheTokens.AccentSignal else OcheTokens.InkSecondary,
+                            borderColor = if (selected) OcheTokens.AccentSignal else OcheTokens.BorderHairline,
+                            onClick = { onScoreScaleChange(value) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(OcheTokens.TouchTargetMin)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

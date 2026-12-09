@@ -100,12 +100,12 @@ fun OcheApp(viewModel: OcheViewModel = viewModel()) {
                     onRequestExit = { showExitConfirm = true },
                     onNumpadDigit = viewModel::appendNumpadDigit,
                     onNumpadBackspace = viewModel::backspaceNumpad,
-                    onNumpadClear = viewModel::clearNumpad,
                     onNumpadSubmit = viewModel::submitNumpad,
                     onUndo = viewModel::undo,
                     onRematch = viewModel::rematch,
                     onExitToSetup = viewModel::exitToSetup,
-                    onToggleTts = viewModel::toggleTts
+                    onToggleTts = viewModel::toggleTts,
+                    onScoreScaleChange = viewModel::setScoreScale
                 )
             }
         }
